@@ -1,0 +1,38 @@
+name: Atualizar dados do mapa
+
+on:
+  schedule:
+    - cron: "0 11 * * 1"  # toda segunda, 8h em Brasília (11h UTC)
+  workflow_dispatch:       # botão "Run workflow" para rodar na hora
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Rodar pipeline
+        env:
+          SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: python -m pipeline.main
+
+      # Sempre há commit: metadados.json traz a data da execução, então o repositório
+      # nunca fica 60 dias parado e o GitHub não desativa o agendamento.
+      - name: Commitar dados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/
+          git diff --staged --quiet || git commit -m "Atualiza dados do mapa ($(date -u +%Y-%m-%d))"
+          git push

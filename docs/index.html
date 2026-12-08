@@ -4,9 +4,75 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rede de Mulheres Pesquisadoras de Futebol no Brasil</title>
+  <meta name="description" content="Mapa da Rede de Mulheres Pesquisadoras de Futebol no Brasil: trajetórias, temas de pesquisa e grupos.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
+  <link rel="stylesheet" href="assets/estilo.css">
 </head>
 <body>
-  <h1>Rede de Mulheres Pesquisadoras de Futebol no Brasil</h1>
-  <p>Mapa em construção.</p>
+  <header class="topo">
+    <div class="marca">
+      <span class="bola" aria-hidden="true"></span>
+      <div>
+        <h1>Rede de Mulheres Pesquisadoras de Futebol</h1>
+        <p class="sub">Quem pesquisa futebol no Brasil — e por onde passou</p>
+      </div>
+    </div>
+    <div class="numeros" id="numeros" aria-live="polite"></div>
+  </header>
+
+  <main class="layout">
+    <aside class="painel-esq" aria-label="Filtros e lista">
+      <div class="busca">
+        <input id="busca" type="search" placeholder="Buscar pesquisadora…" autocomplete="off" aria-label="Buscar pesquisadora pelo nome">
+      </div>
+
+      <details class="filtro" open>
+        <summary>Área de formação</summary>
+        <div class="chips" id="f-area"></div>
+      </details>
+      <details class="filtro">
+        <summary>Tema de pesquisa</summary>
+        <div class="chips" id="f-tema"></div>
+      </details>
+      <details class="filtro">
+        <summary>Grupo / laboratório</summary>
+        <div class="chips" id="f-grupo"></div>
+      </details>
+      <details class="filtro">
+        <summary>Escolaridade</summary>
+        <div class="chips" id="f-escolaridade"></div>
+      </details>
+      <details class="filtro">
+        <summary>Região de atuação</summary>
+        <div class="chips" id="f-regiao"></div>
+      </details>
+
+      <div class="ativos" id="ativos" hidden>
+        <span id="ativos-texto"></span>
+        <button class="link" id="limpar" type="button">Limpar filtros</button>
+      </div>
+
+      <ul class="lista" id="lista" aria-label="Pesquisadoras"></ul>
+    </aside>
+
+    <section class="mapa-wrap" aria-label="Mapa">
+      <div id="mapa"></div>
+      <div class="legenda" id="legenda" hidden></div>
+      <button class="btn-brasil" id="btn-brasil" type="button" title="Voltar ao Brasil">Brasil</button>
+    </section>
+
+    <aside class="perfil" id="perfil" aria-label="Perfil" hidden>
+      <button class="fechar" id="fechar" type="button" aria-label="Fechar perfil">×</button>
+      <div id="perfil-conteudo"></div>
+    </aside>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+  <script src="assets/app.js"></script>
 </body>
 </html>

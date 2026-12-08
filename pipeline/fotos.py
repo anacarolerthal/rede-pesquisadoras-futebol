@@ -39,15 +39,48 @@ def id_do_drive(url: str) -> str:
     return m.group(1) if m else ""
 
 
-VERSAO_RECORTE = "2"  # mude para reprocessar todas as fotos (ex.: depois de alterar o enquadramento)
+VERSAO_RECORTE = "3"  # mude para reprocessar todas as fotos (ex.: depois de alterar o enquadramento)
 
 
 def nome_publico(drive_id: str) -> str:
     return hashlib.sha256(f"{drive_id}:{VERSAO_RECORTE}".encode()).hexdigest()[:16] + ".jpg"
 
 
+def _aparar_bordas(imagem: Image.Image) -> Image.Image:
+    """Tira margens lisas (ex.: print de tela com a foto no meio e faixas brancas/pretas em volta).
+
+    Marca o que difere da cor das bordas, apaga detalhes pequenos (ícones, textos da interface)
+    e fica com o maior bloco. Só corta se sobrar uma área razoável."""
+    try:
+        import cv2
+        import numpy as np
+    except ImportError:  # pragma: no cover
+        return imagem
+    escala = 600 / max(imagem.size)
+    peq = np.asarray(imagem.resize((max(1, round(imagem.width * escala)), max(1, round(imagem.height * escala))))).astype(int)
+    borda = np.concatenate([peq[0], peq[-1], peq[:, 0], peq[:, -1]])
+    fundo = np.median(borda, axis=0)
+    if np.abs(borda - fundo).sum(1).mean() > 25:  # bordas não são lisas: é uma foto comum
+        return imagem
+    diferente = (np.abs(peq - fundo).sum(2) > 45).astype("uint8")
+    k = max(3, int(min(peq.shape[:2]) * 0.04))
+    diferente = cv2.morphologyEx(diferente, cv2.MORPH_OPEN, np.ones((k, k), "uint8"))
+    n, rotulos, stats, _ = cv2.connectedComponentsWithStats(diferente)
+    if n <= 1:
+        return imagem
+    i = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    x, y, w, h = stats[i, :4]
+    if w * h < 0.15 * peq.shape[0] * peq.shape[1] or w * h > 0.97 * peq.shape[0] * peq.shape[1]:
+        return imagem
+    f = 1 / escala
+    return imagem.crop((round(x * f), round(y * f), round((x + w) * f), round((y + h) * f)))
+
+
 def _rosto(imagem: Image.Image):
-    """Maior rosto encontrado (x, y, largura, altura) ou None. Usa o detector clássico do OpenCV."""
+    """Rosto mais confiável (x, y, largura, altura) ou None. Usa os detectores clássicos do OpenCV.
+
+    Escolhe pela confiança do detector, não pelo tamanho: assim um rosto estampado na camiseta
+    ou num pôster ao fundo não ganha só por ser maior."""
     try:
         import cv2
         import numpy as np
@@ -56,24 +89,29 @@ def _rosto(imagem: Image.Image):
     escala = 800 / max(imagem.size)
     pequena = imagem.resize((round(imagem.width * escala), round(imagem.height * escala))) if escala < 1 else imagem
     cinza = cv2.equalizeHist(cv2.cvtColor(np.asarray(pequena), cv2.COLOR_RGB2GRAY))
-    rostos = []
-    for modelo in ("haarcascade_frontalface_default.xml", "haarcascade_profileface.xml"):
+    minimo = max(20, int(min(cinza.shape) * 0.05))
+    tentativas = (
+        ("haarcascade_frontalface_alt.xml", 4),
+        ("haarcascade_frontalface_default.xml", 6),
+        ("haarcascade_profileface.xml", 5),
+    )
+    for modelo, vizinhos in tentativas:
         detector = cv2.CascadeClassifier(cv2.data.haarcascades + modelo)
         if detector.empty():
             continue
-        minimo = max(24, int(min(cinza.shape) * 0.08))
-        rostos = list(detector.detectMultiScale(cinza, scaleFactor=1.1, minNeighbors=6, minSize=(minimo, minimo)))
-        if rostos:
-            break
-    if not rostos:
-        return None
-    x, y, w, h = max(rostos, key=lambda r: r[2] * r[3])
-    f = 1 / min(escala, 1)
-    return x * f, y * f, w * f, h * f
+        caixas, _, pesos = detector.detectMultiScale3(
+            cinza, scaleFactor=1.05, minNeighbors=vizinhos, minSize=(minimo, minimo), outputRejectLevels=True
+        )
+        if len(caixas):
+            x, y, w, h = caixas[int(np.argmax(np.ravel(pesos)))]
+            f = 1 / min(escala, 1)
+            return x * f, y * f, w * f, h * f
+    return None
 
 
 def enquadrar(imagem: Image.Image) -> Image.Image:
     """Recorte quadrado: centrado no rosto, se houver; senão, no terço de cima (onde o rosto costuma estar)."""
+    imagem = _aparar_bordas(imagem)
     largura, altura = imagem.size
     rosto = _rosto(imagem)
     if rosto:

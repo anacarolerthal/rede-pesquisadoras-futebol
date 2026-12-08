@@ -78,7 +78,7 @@ def enquadrar(imagem: Image.Image) -> Image.Image:
     rosto = _rosto(imagem)
     if rosto:
         x, y, w, h = rosto
-        lado = min(max(w, h) * 2.6, largura, altura)
+        lado = min(max(w, h) * 2.2, largura, altura)
         cx, cy = x + w / 2, y + h / 2 + h * 0.15  # um pouco abaixo do centro do rosto, para pegar ombros
     else:
         lado = min(largura, altura)

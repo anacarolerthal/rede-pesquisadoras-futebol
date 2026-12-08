@@ -91,10 +91,12 @@
   }).addTo(mapa);
   const camadaDestaque = L.layerGroup().addTo(mapa);
 
-  function iconePessoa(p) {
+  function iconePessoa(p, [dx, dy] = [0, 0]) {
     const miolo = p.foto ? `<img src="${esc(p.foto)}" alt="">` : `<span>${esc(iniciais(p.nome))}</span>`;
-    return L.divIcon({ html: `<div class="pin">${miolo}</div>`, className: "", iconSize: [30, 30], iconAnchor: [15, 15] });
+    return L.divIcon({ html: `<div class="pin${p.foto ? " com-foto" : ""}">${miolo}</div>`, className: "", iconSize: [30, 30], iconAnchor: [15 - dx, 15 - dy], tooltipAnchor: [dx, dy - 14] });
   }
+  // Rede de um grupo: só um grupo selecionado e nenhuma pesquisadora aberta
+  const siglaRede = () => (estado.filtros.grupo.size === 1 ? [...estado.filtros.grupo][0] : null);
 
   // Curva suave entre dois pontos (as trajetórias ficam mais legíveis que retas)
   function arco(a, b) {
@@ -242,13 +244,14 @@
 
     camadaPessoas.clearLayers();
     const marcadores = [];
-    for (const p of visiveis) {
-      for (const l of comCoord(p.atuacao.locais)) {
-        const m = L.marker([l.lat, l.lon], { icon: iconePessoa(p), title: p.nome });
-        m.bindTooltip(esc(p.nome), { className: "rotulo", direction: "top", offset: [0, -14] });
-        m.on("click", () => selecionar(p.id));
-        marcadores.push(m);
-      }
+    // Uma foto por pessoa, na primeira cidade de atuação (algumas informaram duas)
+    for (const p of siglaRede() ? [] : visiveis) {
+      const l = comCoord(p.atuacao.locais)[0];
+      if (!l) continue;
+      const m = L.marker([l.lat, l.lon], { icon: iconePessoa(p), title: p.nome });
+      m.bindTooltip(esc(p.nome), { className: "rotulo", direction: "top" });
+      m.on("click", () => selecionar(p.id));
+      marcadores.push(m);
     }
     camadaPessoas.addLayers(marcadores);
 
@@ -261,33 +264,81 @@
   });
 
   // Rede de um grupo/laboratório ------------------------------------------------------------
-  function desenharRede() {
+  function desenharRede(voar = true) {
     camadaDestaque.clearLayers();
     $("#legenda").hidden = true;
-    if (estado.filtros.grupo.size !== 1) return;
-    const sigla = [...estado.filtros.grupo][0];
+    const sigla = siglaRede();
+    if (!sigla) return;
     const membros = estado.pessoas.filter((p) => passa(p) && (p.grupos || []).some((g) => g.sigla === sigla));
-    const pontos = membros.flatMap((p) => comCoord(p.atuacao.locais).map((l) => ({ p, l })));
+    const pontos = membros.map((p) => ({ p, l: comCoord(p.atuacao.locais)[0] })).filter((x) => x.l);
     if (!pontos.length) return;
 
     // Centro da rede: a cidade com mais integrantes
     const porCidade = new Map();
-    pontos.forEach(({ l }) => { const k = `${l.lat},${l.lon}`; porCidade.set(k, (porCidade.get(k) || []).concat(l)); });
+    pontos.forEach((x) => { const k = `${x.l.lat},${x.l.lon}`; porCidade.set(k, (porCidade.get(k) || []).concat(x)); });
     const [centroK, doCentro] = [...porCidade.entries()].sort((a, b) => b[1].length - a[1].length)[0];
     const centro = centroK.split(",").map(Number);
 
-    pontos.forEach(({ l }) => {
-      if (`${l.lat},${l.lon}` === centroK) return;
-      L.polyline(arco(centro, [l.lat, l.lon]), { color: "#e0458f", weight: 2, opacity: .7 }).addTo(camadaDestaque);
-    });
+    for (const [k, lista] of porCidade) {
+      if (k === centroK) continue;
+      L.polyline(arco(centro, [lista[0].l.lat, lista[0].l.lon]), { color: "#e0458f", weight: 2, opacity: .7 }).addTo(camadaDestaque);
+    }
+
+    // Fotos sem sobreposição: cada cidade espalha as suas num anel e depois as fotos que ainda
+    // se encostam são empurradas umas para longe das outras (em pixels, refeito a cada zoom).
+    const limites = L.latLngBounds(pontos.map(({ l }) => [l.lat, l.lon])).pad(.3);
+    const zoom = voar ? Math.min(7, mapa.getBoundsZoom(limites)) : mapa.getZoom();
+    const pxCentro = mapa.project(centro, zoom);
+    const fotos = [];
+    for (const [k, lista] of porCidade) {
+      const n = lista.length, hub = k === centroK;
+      const raio = hub ? Math.max(40, (n * 34) / (2 * Math.PI)) : n === 1 ? 0 : Math.max(20, (n * 34) / (2 * Math.PI));
+      lista.forEach(({ p, l }, i) => {
+        const ang = -Math.PI / 2 + (2 * Math.PI * i) / n;
+        const base = mapa.project([l.lat, l.lon], zoom);
+        fotos.push({ p, l, base, x: base.x + raio * Math.cos(ang), y: base.y + raio * Math.sin(ang) });
+      });
+    }
+    const MIN = 33, HUB = 20 + 17;
+    for (let it = 0; it < 80; it++) {
+      let mexeu = false;
+      for (let i = 0; i < fotos.length; i++) {
+        const a = fotos[i];
+        for (let j = i + 1; j < fotos.length; j++) {
+          const b = fotos[j];
+          let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+          if (d >= MIN) continue;
+          if (d < .01) { dx = Math.cos(i + j); dy = Math.sin(i + j); d = 1; }
+          const m = (MIN - d) / 2;
+          a.x -= (dx / d) * m; a.y -= (dy / d) * m; b.x += (dx / d) * m; b.y += (dy / d) * m;
+          mexeu = true;
+        }
+        let dx = a.x - pxCentro.x, dy = a.y - pxCentro.y, d = Math.hypot(dx, dy);
+        if (d < HUB) {
+          if (d < .01) { dx = 0; dy = -1; d = 1; }
+          a.x = pxCentro.x + (dx / d) * HUB; a.y = pxCentro.y + (dy / d) * HUB;
+          mexeu = true;
+        }
+      }
+      if (!mexeu) break;
+    }
+    for (const f of fotos) {
+      const d = [Math.round(f.x - f.base.x), Math.round(f.y - f.base.y)];
+      L.marker([f.l.lat, f.l.lon], { icon: iconePessoa(f.p, d), title: f.p.nome })
+        .bindTooltip(esc(f.p.nome), { className: "rotulo", direction: "top" })
+        .on("click", () => selecionar(f.p.id))
+        .addTo(camadaDestaque);
+    }
     L.marker(centro, { icon: L.divIcon({ html: `<div class="hub">${esc(sigla.slice(0, 8))}</div>`, className: "", iconSize: [40, 40] }), zIndexOffset: 1000 })
-      .bindTooltip(`${esc(nomeGrupo.get(sigla) || sigla)} · ${esc(nomeLugar(doCentro[0]))}`, { className: "rotulo", direction: "top" })
+      .bindTooltip(`${esc(nomeGrupo.get(sigla) || sigla)} · ${esc(nomeLugar(doCentro[0].l))}`, { className: "rotulo", direction: "top" })
       .addTo(camadaDestaque);
 
-    mapa.flyToBounds(L.latLngBounds(pontos.map(({ l }) => [l.lat, l.lon])).pad(.3), { duration: .8, maxZoom: 7 });
+    if (voar) mapa.flyToBounds(limites, { duration: .8, maxZoom: 7, paddingBottomRight: [0, 60] });
     $("#legenda").hidden = false;
     $("#legenda").innerHTML = `<h4>Rede ${esc(sigla)}</h4><div>${esc(nomeGrupo.get(sigla) || "")}</div><div style="margin-top:.4rem;color:var(--suave)">${membros.length} pesquisadoras · ${porCidade.size} cidades</div>`;
   }
+
+  mapa.on("zoomend", () => { if (siglaRede() && !estado.selecionada) desenharRede(false); });
 
   // Trajetória e perfil -----------------------------------------------------------------------
   function etapas(p) {
@@ -417,7 +468,7 @@
         <div class="meta">${esc(p.escolaridade || "")}${p.atuacao.locais[0] ? " · " + esc(nomeLugar(p.atuacao.locais[0])) : ""}</div>
         ${contatos.length ? `<div class="contatos">${contatos.join("")}</div>` : ""}
       </div>
-      ${p.bio ? `<div class="secao"><h3>Sobre</h3><p class="bio cortada" id="bio">${esc(p.bio)}</p>${p.bio.length > 380 ? '<button class="link" id="ver-mais" type="button">ver mais</button>' : ""}</div>` : ""}
+      ${p.bio ? `<div class="secao"><h3>Sobre</h3><p class="bio" id="bio">${esc(p.bio)}</p></div>` : ""}
       ${trajeto ? `<div class="secao"><h3>Trajetória <button class="link rever" id="rever" type="button">↻ rever o trajeto</button></h3><ol class="trajeto">${trajeto}</ol></div>` : ""}
       ${temas ? `<div class="secao"><h3>Temas de pesquisa</h3><div class="tags">${temas}</div></div>` : ""}
       ${grupos || p.grupos_pesquisa ? `<div class="secao"><h3>Grupos de pesquisa</h3>${grupos ? `<div class="tags" style="margin-bottom:.5rem">${grupos}</div>` : ""}${p.grupos_pesquisa ? `<p class="bio" style="font-size:.82rem;color:var(--suave)">${esc(p.grupos_pesquisa)}</p>` : ""}</div>` : ""}
@@ -458,11 +509,6 @@
     if (email) {
       const endereco = decodeURIComponent(escape(atob(email.dataset.email)));
       email.outerHTML = `<a href="mailto:${esc(endereco)}">${esc(endereco)}</a>`;
-      return;
-    }
-    if (e.target.id === "ver-mais") {
-      $("#bio").classList.remove("cortada");
-      e.target.remove();
       return;
     }
     const tag = e.target.closest("[data-faceta-tag]");

@@ -69,12 +69,13 @@ h1 { font-family: var(--serif); font-weight: 700; font-size: 1.25rem; margin: 0;
 .lista .onde { font-size: .74rem; color: var(--suave); }
 
 /* Avatares ------------------------------------------------------------------ */
-.avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: none; background: var(--roxo-claro); color: var(--roxo); display: grid; place-items: center; font-weight: 600; font-size: .8rem; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; object-position: center 30%; flex: none; background: var(--roxo-claro); color: var(--roxo); display: grid; place-items: center; font-weight: 600; font-size: .8rem; }
 .avatar.grande { width: 96px; height: 96px; font-size: 1.6rem; border: 3px solid var(--papel); box-shadow: var(--sombra); }
 
 /* Marcadores --------------------------------------------------------------- */
 .pin { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); overflow: hidden; background: var(--roxo); }
-.pin img, .pin span { width: 100%; height: 100%; object-fit: cover; display: grid; place-items: center; color: #fff; font-size: .65rem; font-weight: 600; }
+.pin.com-foto { background: var(--roxo-claro); }
+.pin img, .pin span { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; display: grid; place-items: center; color: #fff; font-size: .65rem; font-weight: 600; }
 .pin.esmaecido { opacity: .25; filter: grayscale(1); }
 .cluster { background: var(--roxo); color: #fff; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: .8rem; border: 3px solid rgba(255,255,255,.85); box-shadow: 0 2px 8px rgba(0,0,0,.2); }
 .parada { width: 14px; height: 14px; border-radius: 50%; background: var(--rosa); border: 3px solid #fff; box-shadow: 0 2px 8px rgba(224,69,143,.45); opacity: 0; transform: scale(.3); animation: surge .4s ease-out forwards; transition: transform .2s; }
@@ -95,7 +96,7 @@ h1 { font-family: var(--serif); font-weight: 700; font-size: 1.25rem; margin: 0;
 .leaflet-tooltip.rotulo::before { display: none; }
 
 /* Perfil -------------------------------------------------------------------- */
-.perfil { position: absolute; top: 0; right: 0; bottom: 0; width: 400px; background: var(--papel); box-shadow: -10px 0 30px rgba(42,31,51,.12); z-index: 800; overflow-y: auto; animation: entra .25s ease-out; }
+.perfil { position: absolute; top: 0; right: 0; bottom: 0; width: 400px; background: var(--papel); box-shadow: -10px 0 30px rgba(42,31,51,.12); z-index: 800; overflow-y: auto; padding-bottom: 2.4rem; animation: entra .25s ease-out; }
 @keyframes entra { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 .fechar { position: absolute; top: 10px; right: 12px; background: none; border: 0; font-size: 1.6rem; color: var(--suave); line-height: 1; z-index: 2; }
 .capa { height: 90px; background: linear-gradient(135deg, var(--roxo), #a24fb3 55%, var(--rosa)); }
@@ -109,7 +110,6 @@ h1 { font-family: var(--serif); font-weight: 700; font-size: 1.25rem; margin: 0;
 .secao:first-of-type { border-top: 0; }
 .secao h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--suave); margin: 0 0 .6rem; }
 .bio { font-size: .9rem; line-height: 1.55; margin: 0; white-space: pre-line; }
-.bio.cortada { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .trajeto { list-style: none; margin: 0; padding: 0; position: relative; }
 .trajeto::before { content: ""; position: absolute; left: 12px; top: 8px; bottom: 8px; width: 2px; background: var(--rosa-claro); }
 .trajeto li { display: flex; gap: .8rem; padding: .35rem 0; position: relative; cursor: pointer; }

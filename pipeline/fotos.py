@@ -25,6 +25,9 @@ except ImportError:  # pragma: no cover
     pass
 
 PASTA_FOTOS = Path("docs/data/fotos")
+
+# Fotos de celular podem passar de 100 megapixels; o limite padrão do Pillow só gera um aviso falso
+Image.MAX_IMAGE_PIXELS = 300_000_000
 LADO_MAXIMO = 400
 QUALIDADE = 82
 

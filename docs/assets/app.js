@@ -37,7 +37,7 @@
   const areasDe = (p) => [...new Set(Object.values(p.formacao || {}).flatMap((f) => f.areas || []))];
 
   // Mapa ----------------------------------------------------------------------------------
-  const mapa = L.map("mapa", { zoomControl: false, worldCopyJump: true, minZoom: 2, maxZoom: 16 });
+  const mapa = L.map("mapa", { zoomControl: false, attributionControl: false, worldCopyJump: true, minZoom: 2, maxZoom: 16 });
   L.control.zoom({ position: "topleft" }).addTo(mapa);
   // Mapa-base: OpenFreeMap (vetorial, gratuito, sem chave), recolorido na paleta do site
   const COR = { fundo: "#f7f2f7", agua: "#e2d7ee", terra2: "#efe8f1", fronteira: "#c6b0d6", texto: "#5e4d6b", textoAgua: "#8d78a8" };
@@ -69,14 +69,15 @@
   }
   function mapaReserva() {
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-      attribution: "Mapa-base &copy; Esri", maxZoom: 16,
+      maxZoom: 16,
     }).addTo(mapa);
+    $("#creditos-mapa").innerHTML = 'Mapa-base &copy; <a href="https://www.esri.com">Esri</a>';
   }
   fetch("https://tiles.openfreemap.org/styles/positron")
     .then((r) => r.json())
     .then((estilo) => {
       if (!L.maplibreGL) throw new Error("sem maplibre");
-      L.maplibreGL({ style: recolorir(estilo), attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
+      L.maplibreGL({ style: recolorir(estilo) }).addTo(mapa);
     })
     .catch(mapaReserva);
   mapa.fitBounds(BRASIL);

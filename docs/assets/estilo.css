@@ -96,7 +96,7 @@ h1 { font-family: var(--serif); font-weight: 700; font-size: 1.25rem; margin: 0;
 .leaflet-tooltip.rotulo::before { display: none; }
 
 /* Perfil -------------------------------------------------------------------- */
-.perfil { position: absolute; top: 0; right: 0; bottom: 0; width: 400px; background: var(--papel); box-shadow: -10px 0 30px rgba(42,31,51,.12); z-index: 800; overflow-y: auto; padding-bottom: 2.4rem; animation: entra .25s ease-out; }
+.perfil { position: absolute; top: 0; right: 0; bottom: 0; width: 400px; background: var(--papel); box-shadow: -10px 0 30px rgba(42,31,51,.12); z-index: 1100; overflow-y: auto; padding-bottom: 1.2rem; animation: entra .25s ease-out; }
 @keyframes entra { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 .fechar { position: absolute; top: 10px; right: 12px; background: none; border: 0; font-size: 1.6rem; color: var(--suave); line-height: 1; z-index: 2; }
 .capa { height: 90px; background: linear-gradient(135deg, var(--roxo), #a24fb3 55%, var(--rosa)); }
@@ -135,3 +135,6 @@ button.tag.grupo:hover { background: var(--rosa); color: #fff; }
   .painel-esq { grid-row: 2; border-right: 0; }
   .perfil { position: fixed; width: 100%; top: auto; height: 75vh; border-radius: 18px 18px 0 0; }
 }
+
+.creditos { padding: .9rem 1.2rem 1.2rem; font-size: .68rem; color: var(--suave); border-top: 1px solid var(--linha); line-height: 1.5; }
+.creditos a { color: var(--suave); }

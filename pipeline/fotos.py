@@ -42,8 +42,31 @@ def id_do_drive(url: str) -> str:
 VERSAO_RECORTE = "3"  # mude para reprocessar todas as fotos (ex.: depois de alterar o enquadramento)
 
 
-def nome_publico(drive_id: str) -> str:
-    return hashlib.sha256(f"{drive_id}:{VERSAO_RECORTE}".encode()).hexdigest()[:16] + ".jpg"
+def nome_publico(drive_id: str, foco: tuple | None = None) -> str:
+    extra = f":{foco}" if foco else ""
+    return hashlib.sha256(f"{drive_id}:{VERSAO_RECORTE}{extra}".encode()).hexdigest()[:16] + ".jpg"
+
+
+ARQUIVO_FOCO = Path(__file__).parent / "referencias" / "fotos_foco.csv"
+
+
+def carregar_focos(arquivo: Path = ARQUIVO_FOCO) -> dict[str, tuple[float, float, float]]:
+    """Enquadramento manual, para as fotos em que a detecção automática erra.
+
+    Cada linha: pessoa (id público), x e y do centro do rosto e tamanho do recorte,
+    todos como fração da imagem (0 a 1; o tamanho é fração do lado menor)."""
+    import csv
+
+    if not arquivo.exists():
+        return {}
+    focos = {}
+    with arquivo.open(encoding="utf-8") as f:
+        for linha in csv.DictReader(f):
+            try:
+                focos[linha["pessoa"].strip()] = (float(linha["x"]), float(linha["y"]), float(linha["tamanho"]))
+            except (KeyError, ValueError):
+                continue
+    return focos
 
 
 def _aparar_bordas(imagem: Image.Image) -> Image.Image:
@@ -103,14 +126,32 @@ def _rosto(imagem: Image.Image):
             cinza, scaleFactor=1.05, minNeighbors=vizinhos, minSize=(minimo, minimo), outputRejectLevels=True
         )
         if len(caixas):
-            x, y, w, h = caixas[int(np.argmax(np.ravel(pesos)))]
+            candidatos = list(zip([tuple(map(float, c)) for c in caixas], np.ravel(pesos)))
+            # Um "rosto" logo abaixo de outro, na mesma linha vertical, está no corpo da pessoa
+            # (estampa de camiseta, por exemplo): fica de fora.
+            def no_corpo(c):
+                x, y, w, h = c
+                return any(
+                    oy + oh <= y + h * 0.2 and abs((ox + ow / 2) - (x + w / 2)) < max(w, ow) * 0.8 and y - oy < 4 * max(h, oh)
+                    for (ox, oy, ow, oh), _ in candidatos if (ox, oy, ow, oh) != c
+                )
+            candidatos = [c for c in candidatos if not no_corpo(c[0])] or candidatos
+            x, y, w, h = max(candidatos, key=lambda c: c[1])[0]
             f = 1 / min(escala, 1)
             return x * f, y * f, w * f, h * f
     return None
 
 
-def enquadrar(imagem: Image.Image) -> Image.Image:
+def enquadrar(imagem: Image.Image, foco: tuple | None = None) -> Image.Image:
     """Recorte quadrado: centrado no rosto, se houver; senão, no terço de cima (onde o rosto costuma estar)."""
+    if foco:
+        largura, altura = imagem.size
+        fx, fy, ft = foco
+        lado = min(ft * min(largura, altura), largura, altura)
+        cx, cy = fx * largura, fy * altura
+        esquerda = min(max(cx - lado / 2, 0), largura - lado)
+        topo = min(max(cy - lado / 2, 0), altura - lado)
+        return imagem.crop((round(esquerda), round(topo), round(esquerda + lado), round(topo + lado)))
     imagem = _aparar_bordas(imagem)
     largura, altura = imagem.size
     rosto = _rosto(imagem)
@@ -129,11 +170,11 @@ def enquadrar(imagem: Image.Image) -> Image.Image:
     return imagem.crop((round(esquerda), round(topo), round(esquerda + lado), round(topo + lado)))
 
 
-def reduzir(conteudo: bytes) -> bytes:
+def reduzir(conteudo: bytes, foco: tuple | None = None) -> bytes:
     imagem = Image.open(io.BytesIO(conteudo))
     imagem = ImageOps.exif_transpose(imagem)  # respeita a rotação do celular antes de jogar o EXIF fora
     imagem = imagem.convert("RGB")
-    imagem = enquadrar(imagem)
+    imagem = enquadrar(imagem, foco)
     imagem.thumbnail((LADO_MAXIMO, LADO_MAXIMO))
     saida = io.BytesIO()
     imagem.save(saida, "JPEG", quality=QUALIDADE, optimize=True)  # salvo sem EXIF
@@ -148,6 +189,7 @@ def sincronizar(urls_por_pessoa: dict[str, str], baixar) -> tuple[dict[str, str]
     Devolve ({id_da_pessoa: caminho_relativo_no_site}, contagens, [(id_da_pessoa, aviso)]).
     """
     PASTA_FOTOS.mkdir(parents=True, exist_ok=True)
+    focos = carregar_focos()
     caminhos, avisos = {}, []
     contagem = {"existentes": 0, "baixadas": 0, "falhas": 0, "removidas": 0}
     usados = set()
@@ -155,14 +197,15 @@ def sincronizar(urls_por_pessoa: dict[str, str], baixar) -> tuple[dict[str, str]
         drive_id = id_do_drive(url)
         if not drive_id:
             continue
-        nome = nome_publico(drive_id)
+        foco = focos.get(pessoa)
+        nome = nome_publico(drive_id, foco)
         usados.add(nome)
         destino = PASTA_FOTOS / nome
         if destino.exists():
             contagem["existentes"] += 1
         else:
             try:
-                destino.write_bytes(reduzir(baixar(drive_id)))
+                destino.write_bytes(reduzir(baixar(drive_id), foco))
                 contagem["baixadas"] += 1
             except Exception as erro:  # sem acesso, arquivo apagado, formato ilegível...
                 contagem["falhas"] += 1

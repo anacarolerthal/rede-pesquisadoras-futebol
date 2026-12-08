@@ -39,10 +39,12 @@
   // Mapa ----------------------------------------------------------------------------------
   const mapa = L.map("mapa", { zoomControl: false, worldCopyJump: true, minZoom: 2 });
   L.control.zoom({ position: "topleft" }).addTo(mapa);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
-    subdomains: "abcd", maxZoom: 18,
+  // Mapa-base claro da Esri (gratuito, sem chave); nomes de lugares numa camada separada por cima
+  const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+  L.tileLayer(ESRI + "World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+    attribution: "Mapa-base &copy; Esri, HERE, Garmin, &copy; OpenStreetMap", maxZoom: 16,
   }).addTo(mapa);
+  L.tileLayer(ESRI + "World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, pane: "shadowPane" }).addTo(mapa);
   mapa.fitBounds(BRASIL);
 
   const camadaPessoas = L.markerClusterGroup({

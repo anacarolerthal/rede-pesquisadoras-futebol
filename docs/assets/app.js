@@ -1,4 +1,4 @@
-/* Mapa da Rede de Mulheres Pesquisadoras de Futebol — v0
+/* Mapa da Rede de Mulheres Pesquisadoras de Futebol, v0
  * Lê data/pesquisadoras.json (gerado pelo pipeline) e monta mapa, filtros, perfil e trajetórias.
  */
 (() => {
@@ -19,7 +19,7 @@
   const BRASIL = [[-33.8, -74.0], [5.3, -34.7]];
 
   const estado = {
-    pessoas: [], porId: new Map(), busca: "", selecionada: null,
+    pessoas: [], porId: new Map(), busca: "", buscaTema: "", temasAbertos: false, selecionada: null,
     filtros: { area: new Set(), tema: new Set(), grupo: new Set(), escolaridade: new Set(), regiao: new Set() },
   };
 
@@ -43,7 +43,13 @@
   const COR = { fundo: "#f7f2f7", agua: "#e2d7ee", terra2: "#efe8f1", fronteira: "#c6b0d6", texto: "#5e4d6b", textoAgua: "#8d78a8" };
   function recolorir(estilo) {
     const nomePt = ["coalesce", ["get", "name:pt"], ["get", "name_en"], ["get", "name"]];
-    estilo.layers = estilo.layers.filter((c) => !/shield|airport|aeroway|railway|highway-name/.test(c.id));
+    // Fica só o essencial: fundo, mar/lagos, fronteiras e nomes de países, estados e cidades.
+    // Saem rios, relevo, vegetação, prédios, estradas, ferrovias e aeroportos.
+    const manter = (c) =>
+      c.type === "background" || c.id === "water" || /^boundary/.test(c.id) ||
+      /^label_(country|state|city|town)/.test(c.id) || c.id === "water_name_point_label";
+    estilo.layers = estilo.layers.filter(manter);
+    for (const k of Object.keys(estilo.sources)) if (estilo.sources[k].type === "raster") delete estilo.sources[k];
     for (const c of estilo.layers) {
       const p = (c.paint = c.paint || {});
       if (c.type === "background") p["background-color"] = COR.fundo;
@@ -106,11 +112,14 @@
   }
 
   // Filtros --------------------------------------------------------------------------------
+  const temasDe = (p) => [...(p.palavras_chave || []), ...(p.palavras_chave_outras || [])];
+  const MOSTRAR_TEMAS = 12; // quantos temas aparecem antes de "ver todos"
+
   function passa(p, ignorar = null) {
     const f = estado.filtros;
     if (estado.busca && !semAcento(p.nome).includes(estado.busca)) return false;
     if (ignorar !== "area" && f.area.size && !areasDe(p).some((a) => f.area.has(a))) return false;
-    if (ignorar !== "tema" && f.tema.size && !(p.palavras_chave || []).some((t) => f.tema.has(t))) return false;
+    if (ignorar !== "tema" && f.tema.size && !temasDe(p).some((t) => f.tema.has(t))) return false;
     if (ignorar !== "grupo" && f.grupo.size && !(p.grupos || []).some((g) => f.grupo.has(g.sigla))) return false;
     if (ignorar !== "escolaridade" && f.escolaridade.size && !f.escolaridade.has(p.escolaridade)) return false;
     if (ignorar !== "regiao" && f.regiao.size && !f.regiao.has(p.atuacao.regiao || "Não informado")) return false;
@@ -119,7 +128,7 @@
 
   const FACETAS = {
     area: { el: "#f-area", valores: (p) => areasDe(p).filter((a) => AREAS_FILTRO.includes(a)), ordem: AREAS_FILTRO },
-    tema: { el: "#f-tema", valores: (p) => p.palavras_chave || [] },
+    tema: { el: "#f-tema", valores: temasDe },
     grupo: { el: "#f-grupo", valores: (p) => (p.grupos || []).map((g) => g.sigla) },
     escolaridade: { el: "#f-escolaridade", valores: (p) => p.escolaridade ? [p.escolaridade] : [], ordem: ORDEM_ESCOLARIDADE },
     regiao: { el: "#f-regiao", valores: (p) => [p.atuacao.regiao || "Não informado"], ordem: ["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul", "Exterior", "Não informado"] },
@@ -138,12 +147,61 @@
       valores.sort(cfg.ordem
         ? (a, b) => cfg.ordem.indexOf(a) - cfg.ordem.indexOf(b)
         : (a, b) => (contagem.get(b) || 0) - (contagem.get(a) || 0) || a.localeCompare(b));
+      if (nome === "tema") { desenharTemas(valores, contagem); continue; }
       $(cfg.el).innerHTML = valores.map((v) => {
         const ativo = estado.filtros[nome].has(v);
         const n = contagem.get(v) || 0;
         const titulo = nome === "grupo" ? ` title="${esc(nomeGrupo.get(v) || v)}"` : "";
         return `<button class="chip" type="button" data-faceta="${nome}" data-valor="${esc(v)}" aria-pressed="${ativo}"${titulo}${!n && !ativo ? " disabled style='opacity:.4'" : ""}>${esc(v)}<small>${n}</small></button>`;
       }).join("");
+    }
+  }
+
+  function chipHtml(nome, v, n) {
+    const ativo = estado.filtros[nome].has(v);
+    return `<button class="chip" type="button" data-faceta="${nome}" data-valor="${esc(v)}" aria-pressed="${ativo}"${!n && !ativo ? " disabled style='opacity:.4'" : ""}>${esc(v)}<small>${n}</small></button>`;
+  }
+
+  // Temas: os do formulário primeiro (os mais citados à vista, o resto em "ver todos"),
+  // depois os escritos livremente. A busca procura em todos.
+  function desenharTemas(valores, contagem) {
+    const oficiais = new Set(estado.pessoas.flatMap((p) => p.palavras_chave || []));
+    const busca = estado.buscaTema;
+    const bate = (v) => !busca || semAcento(v).includes(busca);
+    const sel = estado.filtros.tema;
+    let principais = valores.filter((v) => oficiais.has(v) && bate(v));
+    let outros = valores.filter((v) => !oficiais.has(v) && bate(v)).sort((a, b) => a.localeCompare(b));
+    const total = principais.length + outros.length;
+    const resumido = !busca && !estado.temasAbertos;
+    if (resumido) {
+      principais = principais.filter((v, i) => i < MOSTRAR_TEMAS || sel.has(v));
+      outros = outros.filter((v) => sel.has(v));
+    }
+    let html = principais.map((v) => chipHtml("tema", v, contagem.get(v) || 0)).join("");
+    if (outros.length) html += `<div class="chips-titulo">Outros temas citados</div>` + outros.map((v) => chipHtml("tema", v, contagem.get(v) || 0)).join("");
+    if (!total) html = `<p class="vazio">Nenhum tema encontrado.</p>`;
+    if (!busca) html += `<button class="link ver-temas" type="button" id="ver-temas">${estado.temasAbertos ? "ver menos" : `ver todos os ${total} temas`}</button>`;
+    $("#f-tema").innerHTML = html;
+  }
+
+  $("#busca-tema").addEventListener("input", (e) => { estado.buscaTema = semAcento(e.target.value.trim()); desenharFacetas(); });
+  document.addEventListener("click", (e) => {
+    if (e.target.id !== "ver-temas") return;
+    estado.temasAbertos = !estado.temasAbertos;
+    desenharFacetas();
+  });
+
+  // Abre a aba do filtro e mostra o chip selecionado (usado quando o clique vem do perfil)
+  function mostrarFiltro(faceta, valor) {
+    const aba = $(FACETAS[faceta].el).closest("details");
+    aba.open = true;
+    if (faceta === "tema") { estado.buscaTema = ""; $("#busca-tema").value = ""; desenharFacetas(); }
+    const chip = [...aba.querySelectorAll(".chip")].find((c) => c.dataset.valor === valor);
+    aba.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (chip) {
+      chip.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      chip.classList.add("destaque");
+      setTimeout(() => chip.classList.remove("destaque"), 1600);
     }
   }
 
@@ -247,7 +305,7 @@
   }
 
   const marcadoresParada = new Map();
-  const PASSO = 550; // ms entre uma etapa e a seguinte
+  let animacaoAtual = 0;
 
   function desenharTrajetoria(p, enquadrar = true) {
     camadaDestaque.clearLayers();
@@ -272,38 +330,57 @@
     const kFim = `${seq[seq.length - 1].l.lat},${seq[seq.length - 1].l.lon}`;
     const temAtual = lista[lista.length - 1].titulo === "Atuação hoje";
 
+    const token = ++animacaoAtual;
+    const novaParada = (pt) => {
+      const k = `${pt.l.lat},${pt.l.lon}`;
+      if (marcadoresParada.has(k)) return;
+      const atual = temAtual && k === kFim;
+      const icone = L.divIcon({ html: `<div class="parada ${atual ? "atual" : ""}"></div>`, className: "", iconSize: atual ? [20, 20] : [14, 14] });
+      const m = L.marker([pt.l.lat, pt.l.lon], { icon: icone, zIndexOffset: 1000 })
+        .bindTooltip(`<strong>${esc([...new Set(pt.titulos)].join(" · "))}</strong><br>${esc(nomeLugar(pt.l))}`, { className: "rotulo", direction: "top", offset: [0, -10] })
+        .addTo(camadaDestaque);
+      marcadoresParada.set(k, m);
+    };
+    const lugar = (s) => porLugar.get(`${s.l.lat},${s.l.lon}`);
+
+    let comecou = false;
     const animar = () => {
-      // Linhas se desenham uma depois da outra
+      if (token !== animacaoAtual || comecou) return;
+      comecou = true;
+      // A linha é redesenhada em coordenadas geográficas a cada quadro, então não "quebra" com o zoom
+      const linha = L.polyline([[seq[0].l.lat, seq[0].l.lon]], { color: "#e0458f", weight: 3, opacity: .9 }).addTo(camadaDestaque);
+      novaParada(lugar(seq[0]));
+      const trechos = [];
       for (let i = 1; i < seq.length; i++) {
-        const linha = L.polyline(arco([seq[i - 1].l.lat, seq[i - 1].l.lon], [seq[i].l.lat, seq[i].l.lon]),
-          { color: "#e0458f", weight: 3, opacity: .9, className: "rota" }).addTo(camadaDestaque);
-        const el = linha.getElement();
-        if (el && el.getTotalLength) {
-          const tam = el.getTotalLength();
-          el.style.strokeDasharray = `${tam}`;
-          el.style.strokeDashoffset = `${tam}`;
-          el.style.transitionDelay = `${(i - 1) * PASSO + 250}ms`;
-          requestAnimationFrame(() => requestAnimationFrame(() => { el.style.strokeDashoffset = "0"; }));
-        }
+        const pts = arco([seq[i - 1].l.lat, seq[i - 1].l.lon], [seq[i].l.lat, seq[i].l.lon]);
+        const px = mapa.latLngToLayerPoint(pts[0]).distanceTo(mapa.latLngToLayerPoint(pts[pts.length - 1]));
+        trechos.push({ pts, destino: seq[i], dur: Math.min(2600, Math.max(1100, px * 4)) });
       }
-      // Paradas surgem na ordem; a cidade atual pulsa
-      for (const [k, pt] of porLugar) {
-        const atual = temAtual && k === kFim;
-        const atraso = pt.ordem * PASSO;
-        const icone = L.divIcon({
-          html: `<div class="parada ${atual ? "atual" : ""}" style="animation-delay:${atraso}ms${atual ? `, ${atraso + 600}ms` : ""}"></div>`,
-          className: "", iconSize: atual ? [20, 20] : [14, 14],
-        });
-        const m = L.marker([pt.l.lat, pt.l.lon], { icon: icone, zIndexOffset: 1000 })
-          .bindTooltip(`<strong>${esc([...new Set(pt.titulos)].join(" · "))}</strong><br>${esc(nomeLugar(pt.l))}`, { className: "rotulo", direction: "top", offset: [0, -10] })
-          .addTo(camadaDestaque);
-        marcadoresParada.set(k, m);
-      }
+      const PAUSA = 450; // parada em cada cidade antes de seguir
+      let i = 0, inicio = null, feitos = [[seq[0].l.lat, seq[0].l.lon]];
+      const quadro = (agora) => {
+        if (token !== animacaoAtual || i >= trechos.length) return;
+        const t = trechos[i];
+        if (inicio === null) inicio = agora;
+        const f = Math.min(1, (agora - inicio) / t.dur);
+        const suave = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+        const pos = suave * (t.pts.length - 1), n = Math.floor(pos), r = pos - n;
+        const a = t.pts[n], b = t.pts[Math.min(n + 1, t.pts.length - 1)];
+        const ponta = [a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r];
+        linha.setLatLngs(feitos.concat(t.pts.slice(1, n + 1), [ponta]));
+        if (f < 1) return requestAnimationFrame(quadro);
+        feitos = feitos.concat(t.pts.slice(1));
+        novaParada(lugar(t.destino));
+        i += 1; inicio = null;
+        setTimeout(() => requestAnimationFrame(quadro), PAUSA);
+      };
+      setTimeout(() => requestAnimationFrame(quadro), PAUSA);
     };
 
     if (enquadrar) {
       const bounds = L.latLngBounds(seq.map((s) => [s.l.lat, s.l.lon]));
       mapa.once("moveend", animar);
+      setTimeout(animar, 1400); // caso o mapa já esteja no lugar e não haja "moveend"
       mapa.flyToBounds(bounds.pad(.35), { duration: .9, maxZoom: 9, paddingBottomRight: [420, 0] });
     } else {
       animar();
@@ -325,10 +402,10 @@
 
     const lista = etapas(p);
     const ultimo = lista.length - 1;
-    const trajeto = lista.map((e, i) => `<li data-lat="${e.l.lat}" data-lon="${e.l.lon}"><span class="num ${i === ultimo && e.titulo === "Atuação hoje" ? "atual" : ""}"></span><span><span class="titulo">${esc(e.titulo)}</span> — ${esc(nomeLugar(e.l))}${e.det ? `<br><span class="det">${esc(e.det)}</span>` : ""}</span></li>`).join("");
+    const trajeto = lista.map((e, i) => `<li data-lat="${e.l.lat}" data-lon="${e.l.lon}"><span class="num ${i === ultimo && e.titulo === "Atuação hoje" ? "atual" : ""}"></span><span><span class="titulo">${esc(e.titulo)}</span> · ${esc(nomeLugar(e.l))}${e.det ? `<br><span class="det">${esc(e.det)}</span>` : ""}</span></li>`).join("");
 
     const temas = (p.palavras_chave || []).map((t) => `<button class="tag" type="button" data-faceta-tag="tema" data-valor="${esc(t)}">${esc(t)}</button>`).join("")
-      + (p.palavras_chave_outras || []).map((t) => `<span class="tag livre">${esc(t)}</span>`).join("");
+      + (p.palavras_chave_outras || []).map((t) => `<button class="tag" type="button" data-faceta-tag="tema" data-valor="${esc(t)}">${esc(t)}</button>`).join("");
     const grupos = (p.grupos || []).map((g) => `<button class="tag grupo" type="button" data-faceta-tag="grupo" data-valor="${esc(g.sigla)}" title="${esc(g.nome)}">${esc(g.sigla)} · ver rede</button>`).join("");
     const bolsas = (p.bolsas || []).map((b) => `<span class="tag livre">${esc(b)}</span>`).join("");
 
@@ -363,6 +440,7 @@
   }
 
   function fecharPerfil(redesenharRede = true) {
+    animacaoAtual++;
     estado.selecionada = null;
     $("#perfil").hidden = true;
     camadaDestaque.clearLayers();
@@ -392,8 +470,10 @@
       const f = estado.filtros[tag.dataset.facetaTag];
       Object.values(estado.filtros).forEach((s) => s.clear());
       f.add(tag.dataset.valor);
+      estado.busca = ""; $("#busca").value = "";
       fecharPerfil();
       atualizar();
+      mostrarFiltro(tag.dataset.facetaTag, tag.dataset.valor);
       return;
     }
     if (e.target.id === "rever") {

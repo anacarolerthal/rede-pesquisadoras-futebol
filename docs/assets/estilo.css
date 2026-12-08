@@ -44,12 +44,20 @@ h1 { font-family: var(--serif); font-weight: 700; font-size: 1.25rem; margin: 0;
 .filtro summary { padding: .6rem 0; font-weight: 600; font-size: .85rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
 .filtro summary::-webkit-details-marker { display: none; }
 .filtro summary::after { content: "+"; color: var(--suave); }
-.filtro[open] summary::after { content: "–"; }
+.filtro[open] summary::after { content: "−"; }
 .chips { display: flex; flex-wrap: wrap; gap: .35rem; padding-bottom: .8rem; max-height: 220px; overflow-y: auto; }
 .chip { border: 1px solid var(--linha); background: var(--papel); color: var(--tinta); border-radius: 999px; padding: .3rem .7rem; font-size: .76rem; transition: all .15s; }
 .chip:hover { border-color: var(--roxo); }
 .chip[aria-pressed="true"] { background: var(--roxo); border-color: var(--roxo); color: #fff; }
 .chip small { opacity: .6; margin-left: .2rem; }
+#f-tema { max-height: none; }
+.busca-tema { width: 100%; border: 1px solid var(--linha); border-radius: 999px; padding: .4rem .8rem; font: inherit; font-size: .8rem; margin-bottom: .5rem; background: var(--fundo); }
+.busca-tema:focus { outline: none; border-color: var(--roxo); }
+.chips-titulo { width: 100%; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); margin: .4rem 0 .1rem; }
+.ver-temas { width: 100%; text-align: left; font-size: .78rem; margin-top: .2rem; }
+.chips .vazio { font-size: .8rem; color: var(--suave); margin: 0; }
+.chip.destaque { animation: brilho 1.6s ease-out; }
+@keyframes brilho { 0%, 40% { box-shadow: 0 0 0 4px rgba(224,69,143,.45); } 100% { box-shadow: 0 0 0 0 rgba(224,69,143,0); } }
 .ativos { display: flex; justify-content: space-between; align-items: center; padding: .6rem 1rem; font-size: .8rem; background: var(--roxo-claro); }
 .link { background: none; border: 0; color: var(--roxo); text-decoration: underline; padding: 0; }
 
@@ -74,7 +82,6 @@ h1 { font-family: var(--serif); font-weight: 700; font-size: 1.25rem; margin: 0;
 .parada.ativa { transform: scale(1.7) !important; }
 @keyframes surge { to { opacity: 1; transform: scale(1); } }
 @keyframes pulso { 0% { box-shadow: 0 0 0 0 rgba(106,63,160,.45); } 100% { box-shadow: 0 0 0 16px rgba(106,63,160,0); } }
-.rota { transition: stroke-dashoffset .7s ease-in-out; }
 .hub { width: 40px; height: 40px; border-radius: 50%; background: var(--rosa); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .7rem; border: 3px solid #fff; box-shadow: var(--sombra); text-align: center; line-height: 1; }
 
 /* Mapa: controles ------------------------------------------------------------ */

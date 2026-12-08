@@ -1,0 +1,52 @@
+{
+  "total": 222,
+  "identidade_etnico_racial": {
+    "Branca": 138,
+    "Parda": 52,
+    "Negra": 24,
+    "Amarela": 5,
+    "Indígena": 3
+  },
+  "pessoa_com_deficiencia": {
+    "Não": 215,
+    "Sim": 7
+  },
+  "identidade_de_genero": {
+    "Mulher cisgênera": 219,
+    "Pessoa não binária": 3
+  },
+  "faixa_etaria": {
+    "até 29": 89,
+    "30–39": 72,
+    "40–49": 38,
+    "50–59": 11,
+    "60 ou mais": 9,
+    "Não informado": 3
+  },
+  "regiao_de_nascimento": {
+    "Sudeste": 110,
+    "Nordeste": 48,
+    "Sul": 41,
+    "Norte": 12,
+    "Centro-Oeste": 9,
+    "Exterior": 2
+  },
+  "regiao_de_atuacao": {
+    "Sudeste": 113,
+    "Nordeste": 44,
+    "Sul": 41,
+    "Centro-Oeste": 11,
+    "Norte": 10,
+    "Exterior": 3
+  },
+  "escolaridade": {
+    "Doutorado em andamento": 46,
+    "Doutorado completo": 36,
+    "Mestrado completo": 31,
+    "Mestrado em andamento": 30,
+    "Especialização (pós-graduação lato sensu)": 25,
+    "Graduação completa": 24,
+    "Pós-doutorado": 20,
+    "Graduação em andamento": 10
+  }
+}

@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6a3fa0">
   <title>Rede de Mulheres Pesquisadoras de Futebol no Brasil</title>
   <meta name="description" content="Mapa da Rede de Mulheres Pesquisadoras de Futebol no Brasil: trajetórias, temas de pesquisa e grupos.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="assets/estilo.css">
 </head>
 <body>
@@ -31,16 +33,16 @@
       </div>
 
       <details class="filtro" open>
-        <summary>Área de formação</summary>
-        <div class="chips" id="f-area"></div>
-      </details>
-      <details class="filtro">
         <summary>Tema de pesquisa</summary>
         <div class="chips" id="f-tema"></div>
       </details>
       <details class="filtro">
-        <summary>Grupo / laboratório</summary>
+        <summary>Grupo de pesquisa / laboratório</summary>
         <div class="chips" id="f-grupo"></div>
+      </details>
+      <details class="filtro">
+        <summary>Área de formação</summary>
+        <div class="chips" id="f-area"></div>
       </details>
       <details class="filtro">
         <summary>Escolaridade</summary>
@@ -73,6 +75,8 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/dist/leaflet-maplibre-gl.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

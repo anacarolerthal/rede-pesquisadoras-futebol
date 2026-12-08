@@ -39,14 +39,63 @@ def id_do_drive(url: str) -> str:
     return m.group(1) if m else ""
 
 
+VERSAO_RECORTE = "2"  # mude para reprocessar todas as fotos (ex.: depois de alterar o enquadramento)
+
+
 def nome_publico(drive_id: str) -> str:
-    return hashlib.sha256(drive_id.encode()).hexdigest()[:16] + ".jpg"
+    return hashlib.sha256(f"{drive_id}:{VERSAO_RECORTE}".encode()).hexdigest()[:16] + ".jpg"
+
+
+def _rosto(imagem: Image.Image):
+    """Maior rosto encontrado (x, y, largura, altura) ou None. Usa o detector clássico do OpenCV."""
+    try:
+        import cv2
+        import numpy as np
+    except ImportError:  # pragma: no cover
+        return None
+    escala = 800 / max(imagem.size)
+    pequena = imagem.resize((round(imagem.width * escala), round(imagem.height * escala))) if escala < 1 else imagem
+    cinza = cv2.equalizeHist(cv2.cvtColor(np.asarray(pequena), cv2.COLOR_RGB2GRAY))
+    rostos = []
+    for modelo in ("haarcascade_frontalface_default.xml", "haarcascade_profileface.xml"):
+        detector = cv2.CascadeClassifier(cv2.data.haarcascades + modelo)
+        if detector.empty():
+            continue
+        minimo = max(24, int(min(cinza.shape) * 0.08))
+        rostos = list(detector.detectMultiScale(cinza, scaleFactor=1.1, minNeighbors=6, minSize=(minimo, minimo)))
+        if rostos:
+            break
+    if not rostos:
+        return None
+    x, y, w, h = max(rostos, key=lambda r: r[2] * r[3])
+    f = 1 / min(escala, 1)
+    return x * f, y * f, w * f, h * f
+
+
+def enquadrar(imagem: Image.Image) -> Image.Image:
+    """Recorte quadrado: centrado no rosto, se houver; senão, no terço de cima (onde o rosto costuma estar)."""
+    largura, altura = imagem.size
+    rosto = _rosto(imagem)
+    if rosto:
+        x, y, w, h = rosto
+        lado = min(max(w, h) * 2.6, largura, altura)
+        cx, cy = x + w / 2, y + h / 2 + h * 0.15  # um pouco abaixo do centro do rosto, para pegar ombros
+    else:
+        lado = min(largura, altura)
+        cx, cy = largura / 2, (lado / 2 if altura > largura else altura / 2)
+        if altura > largura:
+            cy = min(altura * 0.38, altura - lado / 2)
+            cy = max(cy, lado / 2)
+    esquerda = min(max(cx - lado / 2, 0), largura - lado)
+    topo = min(max(cy - lado / 2, 0), altura - lado)
+    return imagem.crop((round(esquerda), round(topo), round(esquerda + lado), round(topo + lado)))
 
 
 def reduzir(conteudo: bytes) -> bytes:
     imagem = Image.open(io.BytesIO(conteudo))
     imagem = ImageOps.exif_transpose(imagem)  # respeita a rotação do celular antes de jogar o EXIF fora
     imagem = imagem.convert("RGB")
+    imagem = enquadrar(imagem)
     imagem.thumbnail((LADO_MAXIMO, LADO_MAXIMO))
     saida = io.BytesIO()
     imagem.save(saida, "JPEG", quality=QUALIDADE, optimize=True)  # salvo sem EXIF

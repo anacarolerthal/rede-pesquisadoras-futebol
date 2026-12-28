@@ -33,6 +33,26 @@ button { font: inherit; cursor: pointer; }
 .numeros strong { display: block; font-weight: 700; font-size: 1.3rem; line-height: 1.3; color: var(--verde-escuro); }
 .numeros span { font-size: .72rem; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
 
+.acoes { display: flex; gap: .5rem; flex: none; }
+.numeros { margin-left: auto; }
+.botao { display: inline-block; border: 1px solid var(--roxo-escuro); border-radius: 999px; background: var(--papel); color: var(--roxo-escuro); padding: .5rem 1rem; font-size: .84rem; font-weight: 600; line-height: 1.4; text-decoration: none; white-space: nowrap; transition: background .15s, color .15s; }
+.botao:hover { background: var(--roxo-claro); }
+.botao.principal { background: var(--roxo-escuro); color: #fff; }
+.botao.principal:hover { background: var(--verde-escuro); border-color: var(--verde-escuro); }
+.botao:focus-visible, .equipe button:focus-visible { outline: 3px solid var(--verde); outline-offset: 2px; }
+
+/* Sobre nós --------------------------------------------------------------- */
+.sobre { width: min(600px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 0; border: 0; border-radius: var(--raio); background: var(--papel); color: var(--tinta); box-shadow: var(--sombra); overflow-y: auto; }
+.sobre::backdrop { background: rgba(47, 42, 50, .5); }
+.sobre-texto { padding: 1.4rem 1.6rem 1.7rem; font-size: .92rem; line-height: 1.6; }
+.sobre h2 { margin: 0 0 .6rem; font-size: 1.5rem; color: var(--roxo-escuro); }
+.sobre h3 { margin: 1.4rem 0 .4rem; font-size: 1rem; color: var(--verde-escuro); }
+.sobre p { margin: 0 0 .8rem; }
+.sobre .botao { margin-top: .4rem; }
+.equipe { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .7rem 1rem; line-height: 1.35; }
+.equipe small { display: block; color: var(--suave); font-size: .78rem; }
+.equipe button { background: none; border: 0; padding: 0; color: var(--roxo-escuro); text-decoration: underline; text-align: left; }
+
 /* Layout ----------------------------------------------------------------- */
 .layout { flex: 1; display: grid; grid-template-columns: 320px 1fr; min-height: 0; position: relative; }
 .painel-esq { background: var(--papel); border-right: 1px solid var(--linha); display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
@@ -135,7 +155,10 @@ button.tag.grupo:hover { background: var(--verde-escuro); color: #fff; }
 @media (max-width: 900px) {
   .numeros { display: none; }
   .topo { padding: .7rem 1rem; }
-  .marca img { height: 50px; }
+  .marca img { height: 46px; }
+  .so-largo { display: none; }
+  .acoes { gap: .35rem; }
+  .botao { padding: .45rem .7rem; font-size: .76rem; }
   .layout { grid-template-columns: 1fr; grid-template-rows: 55vh auto; }
   .mapa-wrap { grid-row: 1; }
   .painel-esq { grid-row: 2; border-right: 0; }
@@ -144,3 +167,10 @@ button.tag.grupo:hover { background: var(--verde-escuro); color: #fff; }
 
 .creditos { padding: .9rem 1.2rem 1.2rem; font-size: .68rem; color: var(--suave); border-top: 1px solid var(--linha); line-height: 1.5; }
 .creditos a { color: var(--suave); }
+
+@media (max-width: 480px) {
+  .equipe { grid-template-columns: 1fr; }
+  .topo { gap: .5rem; padding: .7rem .8rem; }
+  .marca img { height: auto; width: 100%; max-width: 158px; }
+  .botao { padding: .4rem .6rem; font-size: .72rem; }
+}

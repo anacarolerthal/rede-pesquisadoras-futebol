@@ -503,7 +503,7 @@
   }
 
   $("#fechar").addEventListener("click", fecharPerfil);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && estado.selecionada) fecharPerfil(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && estado.selecionada && !$("#sobre").open) fecharPerfil(); });
 
   $("#perfil").addEventListener("click", (e) => {
     const email = e.target.closest("[data-email]");
@@ -541,6 +541,25 @@
 
   $("#btn-brasil").addEventListener("click", () => mapa.flyToBounds(BRASIL, { duration: .8 }));
 
+  // Sobre nós ----------------------------------------------------------------------------------
+  const sobre = $("#sobre");
+  $("#abrir-sobre").addEventListener("click", () => { sobre.showModal(); sobre.scrollTop = 0; });
+  $("#fechar-sobre").addEventListener("click", () => sobre.close());
+  sobre.addEventListener("click", (e) => {
+    const pessoa = e.target.closest("button[data-id]");
+    if (pessoa) { sobre.close(); selecionar(pessoa.dataset.id); return; }
+    if (e.target === sobre) sobre.close(); // clique fora da caixa
+  });
+  // Quem da equipe está no mapa ganha link para o próprio perfil
+  function ligarEquipe() {
+    const palavras = (t) => semAcento(t).split(/\s+/);
+    sobre.querySelectorAll("[data-pessoa]").forEach((el) => {
+      const alvo = palavras(el.dataset.pessoa);
+      const achadas = estado.pessoas.filter((p) => { const n = palavras(p.nome); return alvo.every((t) => n.includes(t)); });
+      if (achadas.length === 1) el.innerHTML = `<button type="button" data-id="${achadas[0].id}">${esc(el.textContent)}</button>`;
+    });
+  }
+
   // Início -----------------------------------------------------------------------------------
   fetch("data/pesquisadoras.json")
     .then((r) => r.json())
@@ -557,6 +576,7 @@
         <div><strong>${cidades.size}</strong><span>cidades</span></div>
         <div><strong>${paises.size}</strong><span>países na trajetória</span></div>`;
       atualizar();
+      ligarEquipe();
       const inicial = location.hash.slice(1);
       if (inicial && estado.porId.has(inicial)) selecionar(inicial);
     })

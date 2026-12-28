@@ -20,6 +20,10 @@
   <header class="topo">
     <h1 class="marca"><img src="assets/marca/logo-horizontal.svg" width="476" height="138" alt="Rede de Mulheres Pesquisadoras de Futebol"></h1>
     <div class="numeros" id="numeros" aria-live="polite"></div>
+    <nav class="acoes" aria-label="Sobre a Rede">
+      <button class="botao" id="abrir-sobre" type="button" aria-haspopup="dialog">Sobre nós</button>
+      <a class="botao principal" href="https://forms.gle/tbU7ArgomXWBJcrQ7" target="_blank" rel="noopener">Faça parte<span class="so-largo"> da rede</span></a>
+    </nav>
   </header>
 
   <main class="layout">
@@ -73,6 +77,30 @@
       <div id="perfil-conteudo"></div>
     </aside>
   </main>
+
+  <dialog class="sobre" id="sobre" aria-labelledby="sobre-titulo">
+    <button class="fechar" id="fechar-sobre" type="button" aria-label="Fechar">×</button>
+    <div class="capa"></div>
+    <div class="sobre-texto">
+      <h2 id="sobre-titulo">Sobre nós</h2>
+      <p>A Rede de Mulheres Pesquisadoras de Futebol faz o mapeamento nacional de mulheres com pesquisas dedicadas ao futebol. Nosso objetivo é identificar, conectar e dar visibilidade às trajetórias, às pesquisas e às áreas de atuação dessas mulheres, fortalecendo uma rede ativa de intercâmbio e difusão de conhecimento.</p>
+
+      <h3>Quem constrói a Rede</h3>
+      <p>A Rede é presidida pela professora Soraya Barreto Januário (UFPE), coordenadora do grupo de pesquisa FEGECCAP (CNPq), e construída com a participação de:</p>
+      <ul class="equipe">
+        <li><span data-pessoa="Soraya Barreto Januário">Soraya Barreto Januário</span> <small>UFPE · presidenta</small></li>
+        <li><span data-pessoa="Silvana Goellner">Silvana Goellner</span> <small>UFRGS</small></li>
+        <li><span data-pessoa="Mariane Pisani">Mariane Pisani</span> <small>UFPE</small></li>
+        <li><span data-pessoa="Aira Bonfim">Aira Bonfim</span> <small>Repertório Cultural</small></li>
+        <li><span data-pessoa="Ana Carolina Vimieiro">Ana Carolina Vimieiro</span> <small>UFMG</small></li>
+        <li><span data-pessoa="Caroline Almeida">Caroline Almeida</span> <small>PGEDF</small></li>
+      </ul>
+
+      <h3>Quem pode participar</h3>
+      <p>Brasileiras que estejam cursando ou já tenham cursado a graduação e que se dediquem a pesquisas sobre futebol, qualquer um deles.</p>
+      <a class="botao principal" href="https://forms.gle/tbU7ArgomXWBJcrQ7" target="_blank" rel="noopener">Faça parte da rede</a>
+    </div>
+  </dialog>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>

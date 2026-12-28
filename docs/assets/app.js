@@ -40,7 +40,7 @@
   const mapa = L.map("mapa", { zoomControl: false, attributionControl: false, worldCopyJump: true, minZoom: 2, maxZoom: 16 });
   L.control.zoom({ position: "topleft" }).addTo(mapa);
   // Mapa-base: OpenFreeMap (vetorial, gratuito, sem chave), recolorido na paleta do site
-  const COR = { fundo: "#f7f2f7", agua: "#e2d7ee", terra2: "#efe8f1", fronteira: "#c6b0d6", texto: "#5e4d6b", textoAgua: "#8d78a8" };
+  const COR = { fundo: "#f7f7f7", agua: "#e3d9e8", terra2: "#efefef", fronteira: "#b9a3c4", divisa: "#d6d5d5", texto: "#5b555e", textoAgua: "#6f5586", linha: "#869d45" };
   function recolorir(estilo) {
     const nomePt = ["coalesce", ["get", "name:pt"], ["get", "name_en"], ["get", "name"]];
     // Fica só o essencial: fundo, mar/lagos, fronteiras e nomes de países, estados e cidades.
@@ -56,7 +56,7 @@
       else if (c.id === "water") p["fill-color"] = COR.agua;
       else if (c.id === "waterway") p["line-color"] = COR.agua;
       else if (/park|landcover|landuse|building/.test(c.id) && c.type === "fill") p["fill-color"] = COR.terra2;
-      else if (/^boundary/.test(c.id)) p["line-color"] = c.id === "boundary_2" ? COR.fronteira : "#ddd0e6";
+      else if (/^boundary/.test(c.id)) p["line-color"] = c.id === "boundary_2" ? COR.fronteira : COR.divisa;
       else if (/highway|road|tunnel|bridge/.test(c.id) && c.type === "line") p["line-color"] = "#ffffff";
       if (c.type === "symbol") {
         p["text-color"] = /water/.test(c.id) ? COR.textoAgua : COR.texto;
@@ -282,7 +282,7 @@
 
     for (const [k, lista] of porCidade) {
       if (k === centroK) continue;
-      L.polyline(arco(centro, [lista[0].l.lat, lista[0].l.lon]), { color: "#e0458f", weight: 2, opacity: .7 }).addTo(camadaDestaque);
+      L.polyline(arco(centro, [lista[0].l.lat, lista[0].l.lon]), { color: COR.linha, weight: 2, opacity: .7 }).addTo(camadaDestaque);
     }
 
     // Fotos sem sobreposição: cada cidade espalha as suas num anel e depois as fotos que ainda
@@ -400,7 +400,7 @@
       if (token !== animacaoAtual || comecou) return;
       comecou = true;
       // A linha é redesenhada em coordenadas geográficas a cada quadro, então não "quebra" com o zoom
-      const linha = L.polyline([[seq[0].l.lat, seq[0].l.lon]], { color: "#e0458f", weight: 3, opacity: .9 }).addTo(camadaDestaque);
+      const linha = L.polyline([[seq[0].l.lat, seq[0].l.lon]], { color: COR.linha, weight: 3, opacity: .9 }).addTo(camadaDestaque);
       novaParada(lugar(seq[0]));
       const trechos = [];
       for (let i = 1; i < seq.length; i++) {
